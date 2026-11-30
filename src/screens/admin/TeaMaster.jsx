@@ -43,16 +43,16 @@ export default function TeaMaster() {
   };
 
   const handleDeleteItem = async (itemId, itemName) => {
-    if (!window.confirm(`Are you sure you want to remove "${itemName || 'this beverage'}" from the menu catalog?`)) {
+    if (!window.confirm(`Are you sure you want to permanently delete "${itemName || 'this item'}" from the menu catalog?`)) {
       return;
     }
 
     try {
       const res = await api.delete(`/tea-items/${itemId}`);
-      alert(res.data?.message || 'Beverage deleted successfully.');
+      alert(res.data?.message || 'Item permanently deleted successfully.');
       fetchItems();
     } catch (err) {
-      alert(err.message || 'Failed to delete beverage item.');
+      alert(err.response?.data?.error || err.message || 'Failed to delete item.');
     }
   };
 
