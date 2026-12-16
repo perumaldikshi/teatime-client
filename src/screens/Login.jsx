@@ -5,18 +5,39 @@ import api from '../services/api';
 
 export default function Login() {
   const [employeeId, setEmployeeId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [employeeIdError, setEmployeeIdError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [apiError, setApiError] = useState('');
   
   const { login, loading, setLoading } = useAuth();
   const navigate = useNavigate();
 
+  const isAdminMode = employeeId.trim().toLowerCase() === 'admin';
+
   const validate = () => {
     let valid = true;
     setEmployeeIdError('');
+    setEmailError('');
+    setPasswordError('');
     setApiError('');
 
-    if (!employeeId || !employeeId.trim()) {
+    if (isAdminMode) {
+      if (!email || !email.trim()) {
+        setEmailError('Email is required');
+        valid = false;
+      } else if (!/\S+@\S+\.\S+/.test(email)) {
+        setEmailError('Please enter a valid email address');
+        valid = false;
+      }
+
+      if (!password) {
+        setPasswordError('Password is required');
+        valid = false;
+      }
+    } else if (!employeeId || !employeeId.trim()) {
       setEmployeeIdError('Employee ID is required');
       valid = false;
     }
@@ -30,15 +51,22 @@ export default function Login() {
 
     setLoading(true);
     try {
-      const response = await api.post('/login', {
-        employee_id: employeeId.trim().toUpperCase()
-      });
+      const payload = isAdminMode
+        ? { email: email.trim().toLowerCase(), password }
+        : { employee_id: employeeId.trim().toUpperCase() };
+
+      const response = await api.post('/login', payload);
 
       const { token, user } = response.data;
       login(token, user);
       navigate('/');
     } catch (err) {
-      setApiError(err.message || 'Login failed. Please verify your Employee ID.');
+      setApiError(
+        err.message ||
+          (isAdminMode
+            ? 'Login failed. Please verify admin email and password.'
+            : 'Login failed. Please verify your Employee ID.')
+      );
     } finally {
       setLoading(false);
     }
@@ -70,12 +98,48 @@ export default function Login() {
               type="text"
               placeholder="e.g. DT0019"
               value={employeeId}
-              onChange={(e) => setEmployeeId(e.target.value)}
+              onChange={(e) => {
+                setEmployeeId(e.target.value);
+                setApiError('');
+              }}
               className={employeeIdError ? 'input-error' : ''}
               autoComplete="username"
             />
             {employeeIdError && <span className="error-text">{employeeIdError}</span>}
           </div>
+
+          {isAdminMode && (
+            <>
+              <div className="form-group">
+                <label htmlFor="email">Admin Email Address</label>
+                <input
+                  id="email"
+                  type="email"
+                  placeholder="admin@teatime.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={emailError ? 'input-error' : ''}
+                  autoComplete="email"
+                  autoFocus
+                />
+                {emailError && <span className="error-text">{emailError}</span>}
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="password">Admin Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={passwordError ? 'input-error' : ''}
+                  autoComplete="current-password"
+                />
+                {passwordError && <span className="error-text">{passwordError}</span>}
+              </div>
+            </>
+          )}
 
           <button 
             type="submit" 

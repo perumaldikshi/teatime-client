@@ -14,6 +14,8 @@ export default function Employees() {
   // Forms
   const [name, setName] = useState('');
   const [employeeId, setEmployeeId] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [department, setDepartment] = useState('');
   const [role, setRole] = useState('employee');
   const [isActive, setIsActive] = useState(true);
@@ -69,6 +71,8 @@ export default function Employees() {
     setEditingEmployee(null);
     setName('');
     setEmployeeId('');
+    setEmail('');
+    setPassword('');
     setDepartment('');
     setRole('employee');
     setIsActive(true);
@@ -82,6 +86,8 @@ export default function Employees() {
     setEditingEmployee(emp);
     setName(emp.name);
     setEmployeeId(emp.employee_id || '');
+    setEmail(emp.email || '');
+    setPassword('');
     setDepartment(emp.department || '');
     setRole(emp.role);
     setIsActive(Boolean(emp.is_active));
@@ -94,37 +100,47 @@ export default function Employees() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!name.trim() || !employeeId.trim() || !department.trim()) {
+    if (role === 'admin') {
+      if (!name.trim() || !email.trim() || !department.trim() || (!editingEmployee && !password)) {
+        setFormError('Please fill in all required admin fields.');
+        return;
+      }
+    } else if (!name.trim() || !employeeId.trim() || !department.trim()) {
       setFormError('Please fill in all required fields.');
       return;
     }
 
     setSubmitting(true);
     try {
+      const payload = role === 'admin'
+        ? {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            department: department.trim(),
+            role,
+            can_select_cup_type: canSelectCupType,
+            can_view_all_orders: canViewAllOrders,
+            ...(password ? { password } : {})
+          }
+        : {
+            name: name.trim(),
+            employee_id: employeeId.trim().toUpperCase(),
+            department: department.trim(),
+            role,
+            can_select_cup_type: canSelectCupType,
+            can_view_all_orders: canViewAllOrders
+          };
+
       if (editingEmployee) {
-        // Update employee
         await api.put(`/employees/${editingEmployee.id}`, {
-          name: name.trim(),
-          employee_id: employeeId.trim().toUpperCase(),
-          department: department.trim(),
-          role,
-          is_active: isActive,
-          can_select_cup_type: canSelectCupType,
-          can_view_all_orders: canViewAllOrders
+          ...payload,
+          is_active: isActive
         });
         setModalVisible(false);
         fetchEmployees();
         alert('Employee details updated successfully.');
       } else {
-        // Create employee
-        await api.post('/employees', {
-          name: name.trim(),
-          employee_id: employeeId.trim().toUpperCase(),
-          role,
-          department: department.trim(),
-          can_select_cup_type: canSelectCupType,
-          can_view_all_orders: canViewAllOrders
-        });
+        await api.post('/employees', payload);
         setModalVisible(false);
         fetchEmployees();
         alert('New employee created successfully.');
@@ -202,7 +218,7 @@ export default function Employees() {
                         <span className="emp-name-text">{emp.name}</span>
                       </div>
                     </td>
-                    <td>{emp.employee_id}</td>
+                    <td>{emp.employee_id || emp.email}</td>
                     <td><span className="dept-badge">{emp.department || 'General'}</span></td>
                     <td>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -307,17 +323,45 @@ export default function Employees() {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="modal-employee-id">Employee ID *</label>
-                <input
-                  id="modal-employee-id"
-                  type="text"
-                  placeholder="e.g. DT0019"
-                  value={employeeId}
-                  onChange={(e) => setEmployeeId(e.target.value)}
-                  required
-                />
-              </div>
+              {role === 'admin' ? (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="modal-email">Admin Email Address *</label>
+                    <input
+                      id="modal-email"
+                      type="email"
+                      placeholder="e.g. admin@teatime.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="modal-password">Password {editingEmployee ? '(leave blank to keep unchanged)' : '*'}</label>
+                    <input
+                      id="modal-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required={!editingEmployee}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="form-group">
+                  <label htmlFor="modal-employee-id">Employee ID *</label>
+                  <input
+                    id="modal-employee-id"
+                    type="text"
+                    placeholder="e.g. DT0019"
+                    value={employeeId}
+                    onChange={(e) => setEmployeeId(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
 
               <div className="form-group">
                 <label htmlFor="modal-dept">Department / Role *</label>
