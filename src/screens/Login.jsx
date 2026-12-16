@@ -96,7 +96,7 @@ export default function Login() {
             <input
               id="employeeId"
               type="text"
-              placeholder="e.g. DT0019"
+              placeholder="DT0001"
               value={employeeId}
               onChange={(e) => {
                 setEmployeeId(e.target.value);
@@ -115,7 +115,7 @@ export default function Login() {
                 <input
                   id="email"
                   type="email"
-                  placeholder="admin@teatime.com"
+                  placeholder=""
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={emailError ? 'input-error' : ''}

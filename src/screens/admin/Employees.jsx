@@ -6,7 +6,7 @@ export default function Employees() {
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  
+
   // Modal toggle states
   const [modalVisible, setModalVisible] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState(null);
@@ -111,22 +111,22 @@ export default function Employees() {
     try {
       const payload = role === 'admin'
         ? {
-            name: name.trim(),
-            email: email.trim().toLowerCase(),
-            department: department.trim(),
-            role,
-            can_select_cup_type: canSelectCupType,
-            can_view_all_orders: canViewAllOrders,
-            ...(password ? { password } : {})
-          }
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          department: department.trim(),
+          role,
+          can_select_cup_type: canSelectCupType,
+          can_view_all_orders: canViewAllOrders,
+          ...(password ? { password } : {})
+        }
         : {
-            name: name.trim(),
-            employee_id: employeeId.trim().toUpperCase(),
-            department: department.trim(),
-            role,
-            can_select_cup_type: canSelectCupType,
-            can_view_all_orders: canViewAllOrders
-          };
+          name: name.trim(),
+          employee_id: employeeId.trim().toUpperCase(),
+          department: department.trim(),
+          role,
+          can_select_cup_type: canSelectCupType,
+          can_view_all_orders: canViewAllOrders
+        };
 
       if (editingEmployee) {
         await api.put(`/employees/${editingEmployee.id}`, {
@@ -237,8 +237,8 @@ export default function Employees() {
                     </td>
                     <td>
                       <div className="actions-cell flex-between" style={{ justifyContent: 'flex-end', gap: '0.5rem' }}>
-                        <button 
-                          className="btn btn-secondary btn-icon-sm" 
+                        <button
+                          className="btn btn-secondary btn-icon-sm"
                           onClick={() => handleOpenEditModal(emp)}
                           title="Edit employee details"
                         >
@@ -251,8 +251,8 @@ export default function Employees() {
                         >
                           {emp.is_active ? <X size={14} /> : <Check size={14} />}
                         </button>
-                        <button 
-                          className="btn btn-danger-outline btn-icon-sm" 
+                        <button
+                          className="btn btn-danger-outline btn-icon-sm"
                           onClick={() => handleDeleteEmployee(emp.id, emp.name)}
                           title="Delete employee account"
                         >
@@ -276,9 +276,9 @@ export default function Employees() {
       {modalVisible && (
         <div className="modal-overlay" onClick={() => setModalVisible(false)}>
           <div className="modal-content card card-header-accent" onClick={(e) => e.stopPropagation()}>
-            <button 
-              type="button" 
-              className="modal-close-x" 
+            <button
+              type="button"
+              className="modal-close-x"
               onClick={() => setModalVisible(false)}
               aria-label="Close modal"
             >
@@ -384,11 +384,11 @@ export default function Employees() {
                 <div className="form-group flex-between" style={{ flexDirection: 'row', padding: '0.5rem 0' }}>
                   <label htmlFor="modal-active" style={{ cursor: 'pointer' }}>Account Status (Active)</label>
                   <label className="switch-toggle">
-                    <input 
-                      id="modal-active" 
-                      type="checkbox" 
-                      checked={isActive} 
-                      onChange={(e) => setIsActive(e.target.checked)} 
+                    <input
+                      id="modal-active"
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(e) => setIsActive(e.target.checked)}
                     />
                     <span className="slider-round"></span>
                   </label>
@@ -398,11 +398,11 @@ export default function Employees() {
               <div className="form-group flex-between" style={{ flexDirection: 'row', padding: '0.5rem 0' }}>
                 <label htmlFor="modal-cup-type" style={{ cursor: 'pointer' }}>Allow Cup Type Selection (Paper/Glass)</label>
                 <label className="switch-toggle">
-                  <input 
-                    id="modal-cup-type" 
-                    type="checkbox" 
-                    checked={canSelectCupType} 
-                    onChange={(e) => setCanSelectCupType(e.target.checked)} 
+                  <input
+                    id="modal-cup-type"
+                    type="checkbox"
+                    checked={canSelectCupType}
+                    onChange={(e) => setCanSelectCupType(e.target.checked)}
                   />
                   <span className="slider-round"></span>
                 </label>
@@ -416,11 +416,11 @@ export default function Employees() {
                   </span>
                 </div>
                 <label className="switch-toggle" style={{ marginTop: '4px' }}>
-                  <input 
-                    id="modal-view-orders" 
-                    type="checkbox" 
-                    checked={canViewAllOrders} 
-                    onChange={(e) => setCanViewAllOrders(e.target.checked)} 
+                  <input
+                    id="modal-view-orders"
+                    type="checkbox"
+                    checked={canViewAllOrders}
+                    onChange={(e) => setCanViewAllOrders(e.target.checked)}
                   />
                   <span className="slider-round"></span>
                 </label>
