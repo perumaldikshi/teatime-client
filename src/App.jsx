@@ -14,6 +14,8 @@ import OrderDrink from './screens/employee/Order';
 import History from './screens/employee/History';
 import Notifications from './screens/employee/Notifications';
 import Profile from './screens/employee/Profile';
+import AllOrders from './screens/employee/AllOrders';
+import Snacks from './screens/employee/Snacks';
 
 // Admin Screens
 import AdminDashboard from './screens/admin/Dashboard';
@@ -78,6 +80,24 @@ function AppRoutes() {
         element={
           <ProtectedRoute allowedRoles={['employee']}>
             <OrderDrink />
+          </ProtectedRoute>
+        } 
+      />
+      {/* Hidden temporarily: Colleague & Shared Snacks Route
+      <Route 
+        path="/snacks" 
+        element={
+          <ProtectedRoute allowedRoles={['employee', 'admin']}>
+            <Snacks />
+          </ProtectedRoute>
+        } 
+      />
+      */}
+      <Route 
+        path="/all-orders" 
+        element={
+          <ProtectedRoute allowedRoles={['employee', 'admin']}>
+            <AllOrders />
           </ProtectedRoute>
         } 
       />

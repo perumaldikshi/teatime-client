@@ -2,10 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
-import { RefreshCw, Calendar } from 'lucide-react';
+import { RefreshCw, Calendar, Cookie } from 'lucide-react';
+import { formatOrderTimeOnly } from '../../utils/dateUtils';
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -17,6 +18,9 @@ export default function Dashboard() {
     try {
       const res = await api.get('/dashboard');
       setData(res.data);
+      if (res.data?.can_view_all_orders !== undefined && res.data.can_view_all_orders !== user?.can_view_all_orders) {
+        updateUser({ can_view_all_orders: res.data.can_view_all_orders });
+      }
     } catch (err) {
       setError(err.message || 'Failed to fetch dashboard data.');
     } finally {
@@ -80,7 +84,7 @@ export default function Dashboard() {
     );
   }
 
-  const { orderingWindow, teaItems, todayOrder, monthlyStats } = data || {};
+  const { orderingWindow, teaItems, todayOrder, todaySharedSnack, monthlyStats } = data || {};
   const isWindowOpen = orderingWindow?.isOpen;
 
   const getBeverageEmoji = (name) => {
@@ -165,6 +169,9 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
+              <div style={{ marginTop: '0.75rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+                Ordered at: {todayOrder.created_at ? formatOrderTimeOnly(todayOrder.created_at) : 'N/A'}
+              </div>
               {todayOrder.status === 'ordered' && (
                 <button 
                   className={`btn btn-danger w-full ${submitting ? 'btn-disabled' : ''}`}
@@ -193,6 +200,55 @@ export default function Dashboard() {
             </div>
           )}
         </div>
+
+        {/* Hidden temporarily: Today's Shared Snack Card
+        <div className="card card-header-accent" style={{ gridColumn: 'span 2' }}>
+          <div className="flex-between">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '1.4rem' }}>🍪</span>
+              <h3 style={{ margin: 0 }}>Shared Snacks (Today's Session)</h3>
+            </div>
+            {todaySharedSnack && (
+              <span className="badge badge-success">
+                Ordered (Qty: {todaySharedSnack.total_quantity || 3})
+              </span>
+            )}
+          </div>
+
+          {todaySharedSnack ? (
+            <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', backgroundColor: 'var(--color-background)', padding: '1rem 1.25rem', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+              <div>
+                <h4 style={{ margin: 0, fontSize: '1.1rem', color: 'var(--color-text)' }}>
+                  {todaySharedSnack.snack_name}
+                </h4>
+                <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
+                  Shared between <strong>{todaySharedSnack.primary_user_name}</strong> & <strong>{todaySharedSnack.shared_user_name}</strong>
+                  {' • '}
+                  <strong>{todaySharedSnack.total_quantity} Qty</strong>
+                </p>
+              </div>
+              <button 
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate('/snacks')}
+              >
+                View Shared Details
+              </button>
+            </div>
+          ) : (
+            <div style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <p style={{ margin: 0, color: 'var(--color-text-secondary)', fontSize: '0.9rem' }}>
+                No snacks ordered yet. Share snacks with a colleague for this afternoon tea session.
+              </p>
+              <button 
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate('/snacks')}
+              >
+                Order / Share Snacks
+              </button>
+            </div>
+          )}
+        </div>
+        */}
       </div>
 
       {/* Quick Order Shortcuts */}
@@ -201,7 +257,7 @@ export default function Dashboard() {
           <h2>Quick Order</h2>
           <p className="section-subtitle">Place a 1-quantity order with a single click</p>
           <div className="grid grid-cols-4 gap-md" style={{ marginTop: '1rem' }}>
-            {teaItems.map((item) => (
+            {teaItems.filter(item => (item.category || 'common') === 'common').map((item) => (
               <div 
                 key={item.id} 
                 className="card quick-order-card"
@@ -221,6 +277,8 @@ export default function Dashboard() {
           </div>
         </section>
       )}
+
+
 
       {/* Monthly Aggregate Statistics */}
       <section className="dashboard-section" style={{ marginBottom: '2rem' }}>

@@ -13,9 +13,10 @@ export default function Employees() {
 
   // Forms
   const [name, setName] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
   const [email, setEmail] = useState('');
-  const [department, setDepartment] = useState('');
   const [password, setPassword] = useState('');
+  const [department, setDepartment] = useState('');
   const [role, setRole] = useState('employee');
   const [isActive, setIsActive] = useState(true);
   const [canSelectCupType, setCanSelectCupType] = useState(false);
@@ -57,7 +58,7 @@ export default function Employees() {
       alert(res.data.message || 'Employee account removed.');
       fetchEmployees();
     } catch (err) {
-      alert(err.message || 'Failed to delete employee account.');
+      alert(err.response?.data?.error || err.message || 'Failed to delete employee account.');
     }
   };
 
@@ -68,9 +69,10 @@ export default function Employees() {
   const handleOpenAddModal = () => {
     setEditingEmployee(null);
     setName('');
+    setEmployeeId('');
     setEmail('');
-    setDepartment('');
     setPassword('');
+    setDepartment('');
     setRole('employee');
     setIsActive(true);
     setCanSelectCupType(false);
@@ -81,9 +83,10 @@ export default function Employees() {
   const handleOpenEditModal = (emp) => {
     setEditingEmployee(emp);
     setName(emp.name);
-    setEmail(emp.email);
+    setEmployeeId(emp.employee_id || '');
+    setEmail(emp.email || '');
+    setPassword('');
     setDepartment(emp.department || '');
-    setPassword(''); // Leave empty to not change password
     setRole(emp.role);
     setIsActive(Boolean(emp.is_active));
     setCanSelectCupType(Boolean(emp.can_select_cup_type));
@@ -100,9 +103,28 @@ export default function Employees() {
     }
 
     setSubmitting(true);
+    setSubmitting(true);
     try {
+      const payload = role === 'admin'
+        ? {
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            department: department.trim(),
+            role,
+            can_select_cup_type: canSelectCupType,
+            can_view_all_orders: canViewAllOrders,
+            ...(password ? { password } : {})
+          }
+        : {
+            name: name.trim(),
+            employee_id: employeeId.trim().toUpperCase(),
+            department: department.trim(),
+            role,
+            can_select_cup_type: canSelectCupType,
+            can_view_all_orders: canViewAllOrders
+          };
+
       if (editingEmployee) {
-        // Update employee
         await api.put(`/employees/${editingEmployee.id}`, {
           name: name.trim(),
           email: email.trim().toLowerCase(),
@@ -130,6 +152,9 @@ export default function Employees() {
         alert('New employee created successfully.');
       }
     } catch (err) {
+      setFormError(err.message || 'Database registration failed.');
+    } finally {
+      setSubmitting(false);
       setFormError(err.message || 'Database registration failed.');
     } finally {
       setSubmitting(false);
@@ -166,7 +191,7 @@ export default function Employees() {
           <Search size={18} className="search-icon" />
           <input
             type="text"
-            placeholder="Search employees by name, email, or department..."
+            placeholder="Search employees by name, Employee ID, or department..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -183,7 +208,7 @@ export default function Employees() {
             <thead>
               <tr>
                 <th>Employee Name</th>
-                <th>Email Address</th>
+                <th>Employee ID</th>
                 <th>Department</th>
                 <th>Role</th>
                 <th>Status</th>
@@ -202,13 +227,20 @@ export default function Employees() {
                         <span className="emp-name-text">{emp.name}</span>
                       </div>
                     </td>
-                    <td>{emp.email}</td>
+                    <td>{emp.employee_id || emp.email}</td>
                     <td><span className="dept-badge">{emp.department || 'General'}</span></td>
                     <td>
-                      <span className={`badge ${emp.role === 'admin' ? 'badge-warning' : 'badge-muted'}`} style={{ display: 'inline-flex', alignItems: 'center' }}>
-                        {emp.role === 'admin' && <Shield size={12} style={{ marginRight: '0.25rem' }} />}
-                        {emp.role.toUpperCase()}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        <span className={`badge ${emp.role === 'admin' ? 'badge-warning' : 'badge-muted'}`} style={{ display: 'inline-flex', alignItems: 'center', width: 'fit-content' }}>
+                          {emp.role === 'admin' && <Shield size={12} style={{ marginRight: '0.25rem' }} />}
+                          {emp.role.toUpperCase()}
+                        </span>
+                        {emp.can_view_all_orders && (
+                          <span className="badge" style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)', fontSize: '0.65rem', width: 'fit-content' }} title="Has permission to view other employees' orders">
+                            📋 View All Orders
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td>
                       <span className={`badge ${emp.is_active ? 'badge-success' : 'badge-error'}`}>
@@ -262,12 +294,39 @@ export default function Employees() {
               onClick={() => setModalVisible(false)}
               aria-label="Close modal"
             >
+        <div className="modal-overlay" onClick={() => setModalVisible(false)}>
+          <div className="modal-content card card-header-accent" onClick={(e) => e.stopPropagation()}>
+            <button 
+              type="button" 
+              className="modal-close-x" 
+              onClick={() => setModalVisible(false)}
+              aria-label="Close modal"
+            >
               <X size={20} />
             </button>
             <h3>{editingEmployee ? 'Edit Employee Details' : 'Create New Employee'}</h3>
             <p className="desc-text" style={{ marginBottom: '1.25rem' }}>
+            <p className="desc-text" style={{ marginBottom: '1.25rem' }}>
               {editingEmployee ? 'Update user account information and configurations' : 'Register a new profile credentials in the TeaTime database'}
             </p>
+
+            {formError && (
+              <div className="form-error-banner" style={{
+                backgroundColor: 'var(--color-error-bg)',
+                border: '1px solid var(--color-error)',
+                color: 'var(--color-error)',
+                padding: '0.75rem 1rem',
+                borderRadius: 'var(--radius-sm)',
+                marginBottom: '1.25rem',
+                fontSize: '0.9rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
+              }}>
+                <ShieldAlert size={18} />
+                <span>{formError}</span>
+              </div>
+            )}
 
             {formError && (
               <div className="form-error-banner" style={{
@@ -300,39 +359,55 @@ export default function Employees() {
                 />
               </div>
 
-              <div className="form-group">
-                <label htmlFor="modal-email">Email Address *</label>
-                <input
-                  id="modal-email"
-                  type="email"
-                  placeholder="e.g. john@company.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
+              {role === 'admin' ? (
+                <>
+                  <div className="form-group">
+                    <label htmlFor="modal-email">Admin Email Address *</label>
+                    <input
+                      id="modal-email"
+                      type="email"
+                      placeholder="e.g. admin@teatime.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="modal-password">Password {editingEmployee ? '(leave blank to keep unchanged)' : '*'}</label>
+                    <input
+                      id="modal-password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required={!editingEmployee}
+                    />
+                  </div>
+                </>
+              ) : (
+                <div className="form-group">
+                  <label htmlFor="modal-employee-id">Employee ID *</label>
+                  <input
+                    id="modal-employee-id"
+                    type="text"
+                    placeholder="e.g. DT0019"
+                    value={employeeId}
+                    onChange={(e) => setEmployeeId(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
 
               <div className="form-group">
-                <label htmlFor="modal-dept">Department *</label>
+                <label htmlFor="modal-dept">Department / Role *</label>
                 <input
                   id="modal-dept"
                   type="text"
-                  placeholder="e.g. Engineering, Sales..."
+                  placeholder="e.g. Software Engineer, Engineering..."
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
                   required
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="modal-password">Password {editingEmployee ? '(leave blank to keep unchanged)' : '*'}</label>
-                <input
-                  id="modal-password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required={!editingEmployee}
                 />
               </div>
 
@@ -372,7 +447,28 @@ export default function Employees() {
                 </label>
               </div>
 
+              <div className="form-group flex-between" style={{ flexDirection: 'row', padding: '0.5rem 0', alignItems: 'flex-start' }}>
+                <div style={{ paddingRight: '1rem' }}>
+                  <label htmlFor="modal-view-orders" style={{ cursor: 'pointer', fontWeight: 600 }}>Allow View All Orders (Distribution Access)</label>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', display: 'block', marginTop: '2px' }}>
+                    Enables this employee to see what items other employees ordered (emp2, emp3) for tea distribution
+                  </span>
+                </div>
+                <label className="switch-toggle" style={{ marginTop: '4px' }}>
+                  <input 
+                    id="modal-view-orders" 
+                    type="checkbox" 
+                    checked={canViewAllOrders} 
+                    onChange={(e) => setCanViewAllOrders(e.target.checked)} 
+                  />
+                  <span className="slider-round"></span>
+                </label>
+              </div>
+
               <div className="modal-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
+                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? (editingEmployee ? 'Saving Changes...' : 'Creating Account...') : (editingEmployee ? 'Save Changes' : 'Create Account')}
                 <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting ? (editingEmployee ? 'Saving Changes...' : 'Creating Account...') : (editingEmployee ? 'Save Changes' : 'Create Account')}
@@ -391,6 +487,15 @@ export default function Employees() {
         .search-box-full input {
           width: 100%;
           padding-left: 2.5rem;
+        }
+
+        .search-icon {
+          position: absolute;
+          left: 12px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: var(--color-text-muted);
+          pointer-events: none;
         }
 
         .search-icon {
@@ -471,8 +576,16 @@ export default function Employees() {
           overflow-y: auto;
         }
 
+        .modal-content {
+          max-height: 90vh;
+          overflow-y: auto;
+        }
+
         .modal-close-x {
           position: absolute;
+          top: 1.25rem;
+          right: 1.25rem;
+          z-index: 20;
           top: 1.25rem;
           right: 1.25rem;
           z-index: 20;
@@ -482,10 +595,13 @@ export default function Employees() {
           cursor: pointer;
           width: 36px;
           height: 36px;
+          width: 36px;
+          height: 36px;
           border-radius: 50%;
           display: flex;
           align-items: center;
           justify-content: center;
+          transition: all var(--transition-fast);
           transition: all var(--transition-fast);
         }
 

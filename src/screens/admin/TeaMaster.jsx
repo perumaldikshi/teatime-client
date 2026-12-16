@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
-import { Plus, Edit2, Check, X, ShieldAlert, Trash2 } from 'lucide-react';
+import { Plus, Edit2, Check, X, ShieldAlert, Trash2, Users, Globe } from 'lucide-react';
 
 export default function TeaMaster() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filterType, setFilterType] = useState('all');
 
   // Modal controls
   const [modalVisible, setModalVisible] = useState(false);
@@ -15,19 +16,6 @@ export default function TeaMaster() {
   const [price, setPrice] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [itemType, setItemType] = useState('drink');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState('');
-
-  // Close modal on Escape key press
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && modalVisible) {
-        setModalVisible(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [modalVisible]);
 
   const fetchItems = async () => {
     try {
@@ -40,17 +28,17 @@ export default function TeaMaster() {
     }
   };
 
-  const handleDeleteItem = async (itemId, itemName) => {
-    if (!window.confirm(`Are you sure you want to remove "${itemName || 'this beverage'}" from the menu catalog?`)) {
+  const handleDeleteItem = async (itemId) => {
+    if (!window.confirm('Are you sure you want to permanently delete this beverage item? This will remove it from the menu catalog.')) {
       return;
     }
 
     try {
       const res = await api.delete(`/tea-items/${itemId}`);
-      alert(res.data?.message || 'Beverage deleted successfully.');
+      alert(res.data.message || 'Beverage deleted successfully.');
       fetchItems();
     } catch (err) {
-      alert(err.message || 'Failed to delete beverage item.');
+      alert(err.message || 'Failed to toggle beverage availability.');
     }
   };
 
@@ -75,7 +63,6 @@ export default function TeaMaster() {
     setPrice('');
     setIsAvailable(true);
     setItemType('drink');
-    setFormError('');
     setModalVisible(true);
   };
 
@@ -85,7 +72,6 @@ export default function TeaMaster() {
     setPrice(item.price !== undefined && item.price !== null ? item.price.toString() : '');
     setIsAvailable(Boolean(item.is_available));
     setItemType(item.item_type || 'drink');
-    setFormError('');
     setModalVisible(true);
   };
 
@@ -99,31 +85,33 @@ export default function TeaMaster() {
 
     setSubmitting(true);
     try {
+      const payload = {
+        name: name.trim(),
+        price: Number(price),
+        is_available: isAvailable,
+        item_type: itemType,
+        category: category
+      };
+
       if (editingItem) {
         await api.put(`/tea-items/${editingItem.id}`, {
-          name: name.trim(),
+          name,
           price: Number(price),
           is_available: isAvailable,
           item_type: itemType
         });
-        setModalVisible(false);
-        fetchItems();
         alert('Beverage updated successfully.');
       } else {
         await api.post('/tea-items', {
-          name: name.trim(),
+          name,
           price: Number(price),
           is_available: isAvailable,
           item_type: itemType
         });
-        setModalVisible(false);
-        fetchItems();
         alert('Beverage item created successfully.');
       }
     } catch (err) {
-      setFormError(err.message || 'Beverage registration failed.');
-    } finally {
-      setSubmitting(false);
+      alert(err.message || 'Beverage registration failed.');
     }
   };
 
@@ -136,18 +124,72 @@ export default function TeaMaster() {
     return '🥛';
   };
 
+  const commonCount = items.filter(i => (i.category || 'common') === 'common').length;
+  const colleagueCount = items.filter(i => i.category === 'colleague').length;
+  const drinkCount = items.filter(i => i.item_type !== 'snack').length;
+  const snackCount = items.filter(i => i.item_type === 'snack').length;
+
+  const filteredItems = items.filter(item => {
+    if (filterType === 'all') return true;
+    if (filterType === 'common') return (item.category || 'common') === 'common';
+    if (filterType === 'colleague') return item.category === 'colleague';
+    if (filterType === 'drink') return item.item_type !== 'snack';
+    if (filterType === 'snack') return item.item_type === 'snack';
+    return true;
+  });
+
   return (
     <div className="tea-master-view">
       <header className="page-header flex-between">
         <div>
-          <h1>Beverage Master List</h1>
-          <p className="subtitle">Configure afternoon tea/coffee offerings, prices, and availability</p>
+          <h1>Menu Item Master (Drinks & Snacks)</h1>
+          <p className="subtitle">Configure Common and Colleague menu items, snacks, daily costs, and availability</p>
         </div>
         <button className="btn btn-primary" onClick={handleOpenAdd}>
           <Plus size={18} />
-          Add Beverage
+          Add Item
         </button>
       </header>
+
+      {/* Category & Scope Filter Tabs */}
+      <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={`btn ${filterType === 'all' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+          onClick={() => setFilterType('all')}
+        >
+          All Items ({items.length})
+        </button>
+        <button
+          type="button"
+          className={`btn ${filterType === 'common' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+          onClick={() => setFilterType('common')}
+        >
+          🌐 Common Items ({commonCount})
+        </button>
+        <button
+          type="button"
+          className={`btn ${filterType === 'colleague' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+          onClick={() => setFilterType('colleague')}
+          style={filterType === 'colleague' ? { backgroundColor: '#8b5cf6', borderColor: '#8b5cf6' } : {}}
+        >
+          👥 Colleague Items ({colleagueCount})
+        </button>
+        <button
+          type="button"
+          className={`btn ${filterType === 'drink' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+          onClick={() => setFilterType('drink')}
+        >
+          🍵 Drinks ({drinkCount})
+        </button>
+        <button
+          type="button"
+          className={`btn ${filterType === 'snack' ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+          onClick={() => setFilterType('snack')}
+        >
+          🍪 Snacks ({snackCount})
+        </button>
+      </div>
 
       {loading ? (
         <div className="flex-center" style={{ minHeight: '300px' }}>
@@ -155,25 +197,25 @@ export default function TeaMaster() {
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-md" style={{ marginTop: '2rem' }}>
-          {items && items.length > 0 ? (
-            items.map((item) => {
+          {filteredItems && filteredItems.length > 0 ? (
+            filteredItems.map((item) => {
+              const isColleague = item.category === 'colleague';
               return (
                 <div key={item.id} className="card item-card-admin">
                   <div className="card-top flex-between">
                     <span className="beverage-emoji-admin">{getBeverageEmoji(item.name)}</span>
-                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {/* Scope Badge */}
+                      <span className={`badge ${isColleague ? 'badge-purple' : 'badge-common'}`} style={{ fontSize: '0.65rem' }}>
+                        {isColleague ? '👥 Colleague' : '🌐 Common'}
+                      </span>
+                      {/* Type Badge */}
                       <span className={`badge ${item.item_type === 'snack' ? 'badge-warning' : 'badge-info'}`} style={{ fontSize: '0.65rem' }}>
                         {item.item_type === 'snack' ? '🍪 Snack' : '🍵 Drink'}
                       </span>
-                      <button
-                        type="button"
-                        className={`badge ${item.is_available ? 'badge-success' : 'badge-error'}`}
-                        onClick={() => handleToggleAvailability(item)}
-                        title={`Click to mark as ${item.is_available ? 'Unavailable' : 'Available'}`}
-                        style={{ cursor: 'pointer', border: 'none' }}
-                      >
-                        {item.is_available ? '● Available' : '○ Unavailable'}
-                      </button>
+                      <span className={`badge ${item.is_available ? 'badge-success' : 'badge-error'}`}>
+                        {item.is_available ? 'Available' : 'Unavailable'}
+                      </span>
                     </div>
                   </div>
 
@@ -203,7 +245,7 @@ export default function TeaMaster() {
             })
           ) : (
             <div className="card grid-colspan-3 empty-counts" style={{ padding: '4rem' }}>
-              <p>No beverages registered in the TeaMaster directory yet.</p>
+              <p>No items found for the selected filter.</p>
             </div>
           )}
         </div>
@@ -222,35 +264,17 @@ export default function TeaMaster() {
               <X size={20} />
             </button>
             <h3>{editingItem ? 'Edit Beverage Details' : 'Register New Beverage'}</h3>
-            <p className="desc-text" style={{ marginBottom: '1.25rem' }}>
+            <p className="desc-text" style={{ marginBottom: '1.5rem' }}>
               Modify tea or coffee properties, daily costs, and menu catalog states
             </p>
 
-            {formError && (
-              <div className="form-error-banner" style={{
-                backgroundColor: 'var(--color-error-bg)',
-                border: '1px solid var(--color-error)',
-                color: 'var(--color-error)',
-                padding: '0.75rem 1rem',
-                borderRadius: 'var(--radius-sm)',
-                marginBottom: '1.25rem',
-                fontSize: '0.9rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem'
-              }}>
-                <ShieldAlert size={18} />
-                <span>{formError}</span>
-              </div>
-            )}
-
             <form onSubmit={handleSubmit}>
               <div className="form-group">
-                <label htmlFor="bev-name">Beverage Name *</label>
+                <label htmlFor="bev-name">Item Name *</label>
                 <input
                   id="bev-name"
                   type="text"
-                  placeholder="e.g. Cardamom Tea, Cappuccino..."
+                  placeholder="e.g. Cardamom Tea, Good Day Biscuits, Samosa..."
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   required
@@ -270,6 +294,35 @@ export default function TeaMaster() {
                 />
               </div>
 
+              {/* Scope Selection: Common vs Colleagues */}
+              <div className="form-group" style={{ marginTop: '1rem' }}>
+                <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
+                  Item Audience / Target *
+                </label>
+                <div className="type-toggle-group">
+                  <button
+                    type="button"
+                    className={`type-toggle-btn ${category === 'common' ? 'active' : ''}`}
+                    onClick={() => setCategory('common')}
+                  >
+                    🌐 Common
+                  </button>
+                  <button
+                    type="button"
+                    className={`type-toggle-btn ${category === 'colleague' ? 'active active-colleague' : ''}`}
+                    onClick={() => setCategory('colleague')}
+                  >
+                    👥 Colleagues
+                  </button>
+                </div>
+                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: '0.4rem', display: 'block' }}>
+                  {category === 'colleague' 
+                    ? '• Colleague items will appear in the Colleague/Snacks sharing section' 
+                    : '• Common items appear in regular daily employee menu'}
+                </span>
+              </div>
+
+              {/* Item Type: Drink vs Snack */}
               <div className="form-group" style={{ marginTop: '1rem' }}>
                 <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Item Type *</label>
                 <div className="type-toggle-group">
@@ -289,7 +342,7 @@ export default function TeaMaster() {
                   </button>
                 </div>
                 <span style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: '0.4rem', display: 'block' }}>
-                  {itemType === 'drink' ? '* Drink items will show Sugar preference during ordering' : '* Snack items skip sugar preference'}
+                  {itemType === 'drink' ? '* Drink items will prompt for sugar preference during ordering' : '* Snack items skip sugar preference'}
                 </span>
               </div>
 
@@ -307,9 +360,9 @@ export default function TeaMaster() {
               </div>
 
               <div className="modal-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? (editingItem ? 'Saving Changes...' : 'Registering...') : (editingItem ? 'Save Changes' : 'Register Beverage')}
+                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)}>Cancel</button>
+                <button type="submit" className="btn btn-primary">
+                  {editingItem ? 'Save Changes' : 'Register Beverage'}
                 </button>
               </div>
             </form>
@@ -385,6 +438,12 @@ export default function TeaMaster() {
           color: var(--color-primary);
         }
 
+        .type-toggle-btn.active.active-colleague {
+          border-color: #8b5cf6;
+          background-color: hsla(260, 90%, 65%, 0.15);
+          color: #7c3aed;
+        }
+
         .type-toggle-btn:hover:not(.active) {
           border-color: var(--color-text-secondary);
           background-color: var(--color-background);
@@ -400,34 +459,6 @@ export default function TeaMaster() {
           background-color: hsla(210, 80%, 50%, 0.10);
           color: hsl(210, 70%, 45%);
           border: 1px solid hsla(210, 80%, 50%, 0.20);
-        }
-
-        .modal-content {
-          max-height: 90vh;
-          overflow-y: auto;
-        }
-
-        .modal-close-x {
-          position: absolute;
-          top: 1.25rem;
-          right: 1.25rem;
-          z-index: 20;
-          background: transparent;
-          border: none;
-          color: var(--color-text-muted);
-          cursor: pointer;
-          width: 36px;
-          height: 36px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: all var(--transition-fast);
-        }
-
-        .modal-close-x:hover {
-          background-color: var(--color-surface-hover);
-          color: var(--color-text);
         }
       `}</style>
     </div>

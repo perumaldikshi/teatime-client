@@ -182,8 +182,8 @@ export default function AdminDashboard() {
         <p className="section-subtitle">Real-time breakdown of ordered items</p>
         
         <div className="grid grid-cols-4 gap-md" style={{ marginTop: '1rem' }}>
-          {todayStats && todayStats.length > 0 ? (
-            todayStats.map((item, index) => (
+          {todayStats && todayStats.filter(item => Number(item.total_qty) > 0).length > 0 ? (
+            todayStats.filter(item => Number(item.total_qty) > 0).map((item, index) => (
               <div key={index} className="card count-card">
                 <span className="count-emoji">{getBeverageEmoji(item.tea_name)}</span>
                 <h4 className="count-name">{item.tea_name}</h4>

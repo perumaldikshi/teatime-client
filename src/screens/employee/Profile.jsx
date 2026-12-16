@@ -1,7 +1,7 @@
 import React from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { User, Mail, Shield, Building, Moon, Sun, LogOut } from 'lucide-react';
+import { User, BadgeCheck, Shield, Building, Moon, Sun, LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function Profile() {
@@ -32,10 +32,10 @@ export default function Profile() {
 
           <div className="profile-details-list">
             <div className="detail-item">
-              <Mail size={18} className="item-icon" />
+              <BadgeCheck size={18} className="item-icon" />
               <div>
-                <label>Email Address</label>
-                <p>{user?.email}</p>
+                <label>Employee ID</label>
+                <p>{user?.employee_id}</p>
               </div>
             </div>
 
