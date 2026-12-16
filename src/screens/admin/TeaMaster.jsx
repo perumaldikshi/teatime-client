@@ -16,6 +16,9 @@ export default function TeaMaster() {
   const [price, setPrice] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [itemType, setItemType] = useState('drink');
+  const [category, setCategory] = useState('common');
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const fetchItems = async () => {
     try {
@@ -63,6 +66,8 @@ export default function TeaMaster() {
     setPrice('');
     setIsAvailable(true);
     setItemType('drink');
+    setCategory('common');
+    setFormError('');
     setModalVisible(true);
   };
 
@@ -72,6 +77,8 @@ export default function TeaMaster() {
     setPrice(item.price !== undefined && item.price !== null ? item.price.toString() : '');
     setIsAvailable(Boolean(item.is_available));
     setItemType(item.item_type || 'drink');
+    setCategory(item.category || 'common');
+    setFormError('');
     setModalVisible(true);
   };
 
@@ -94,24 +101,20 @@ export default function TeaMaster() {
       };
 
       if (editingItem) {
-        await api.put(`/tea-items/${editingItem.id}`, {
-          name,
-          price: Number(price),
-          is_available: isAvailable,
-          item_type: itemType
-        });
+        await api.put(`/tea-items/${editingItem.id}`, payload);
+        setModalVisible(false);
+        fetchItems();
         alert('Beverage updated successfully.');
       } else {
-        await api.post('/tea-items', {
-          name,
-          price: Number(price),
-          is_available: isAvailable,
-          item_type: itemType
-        });
+        await api.post('/tea-items', payload);
+        setModalVisible(false);
+        fetchItems();
         alert('Beverage item created successfully.');
       }
     } catch (err) {
-      alert(err.message || 'Beverage registration failed.');
+      setFormError(err.message || 'Beverage registration failed.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -268,6 +271,24 @@ export default function TeaMaster() {
               Modify tea or coffee properties, daily costs, and menu catalog states
             </p>
 
+            {formError && (
+              <div className="form-error-banner" style={{
+                backgroundColor: 'var(--color-error-bg)',
+                border: '1px solid var(--color-error)',
+                color: 'var(--color-error)',
+                padding: '0.75rem 1rem',
+                borderRadius: 'var(--radius-sm)',
+                marginBottom: '1.25rem',
+                fontSize: '0.9rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem'
+              }}>
+                <ShieldAlert size={18} />
+                <span>{formError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label htmlFor="bev-name">Item Name *</label>
@@ -360,9 +381,9 @@ export default function TeaMaster() {
               </div>
 
               <div className="modal-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)}>Cancel</button>
-                <button type="submit" className="btn btn-primary">
-                  {editingItem ? 'Save Changes' : 'Register Beverage'}
+                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? (editingItem ? 'Saving...' : 'Registering...') : (editingItem ? 'Save Changes' : 'Register Beverage')}
                 </button>
               </div>
             </form>
