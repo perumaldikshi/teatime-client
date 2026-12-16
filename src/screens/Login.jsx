@@ -4,10 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [emailError, setEmailError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
+  const [employeeIdError, setEmployeeIdError] = useState('');
   const [apiError, setApiError] = useState('');
   
   const { login, loading, setLoading } = useAuth();
@@ -15,20 +13,11 @@ export default function Login() {
 
   const validate = () => {
     let valid = true;
-    setEmailError('');
-    setPasswordError('');
+    setEmployeeIdError('');
     setApiError('');
 
-    if (!email) {
-      setEmailError('Email is required');
-      valid = false;
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      setEmailError('Please enter a valid email address');
-      valid = false;
-    }
-
-    if (!password) {
-      setPasswordError('Password is required');
+    if (!employeeId || !employeeId.trim()) {
+      setEmployeeIdError('Employee ID is required');
       valid = false;
     }
 
@@ -42,15 +31,14 @@ export default function Login() {
     setLoading(true);
     try {
       const response = await api.post('/login', {
-        email: email.trim(),
-        password: password
+        employee_id: employeeId.trim().toUpperCase()
       });
 
       const { token, user } = response.data;
       login(token, user);
       navigate('/');
     } catch (err) {
-      setApiError(err.message || 'Login failed. Please verify credentials.');
+      setApiError(err.message || 'Login failed. Please verify your Employee ID.');
     } finally {
       setLoading(false);
     }
@@ -76,31 +64,17 @@ export default function Login() {
 
         <form onSubmit={handleLogin}>
           <div className="form-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="employeeId">Employee ID</label>
             <input
-              id="email"
-              type="email"
-              placeholder="name@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={emailError ? 'input-error' : ''}
-              autoComplete="email"
+              id="employeeId"
+              type="text"
+              placeholder="e.g. DT0019"
+              value={employeeId}
+              onChange={(e) => setEmployeeId(e.target.value)}
+              className={employeeIdError ? 'input-error' : ''}
+              autoComplete="username"
             />
-            {emailError && <span className="error-text">{emailError}</span>}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={passwordError ? 'input-error' : ''}
-              autoComplete="current-password"
-            />
-            {passwordError && <span className="error-text">{passwordError}</span>}
+            {employeeIdError && <span className="error-text">{employeeIdError}</span>}
           </div>
 
           <button 
