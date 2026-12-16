@@ -97,12 +97,16 @@ export default function Employees() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError('');
-    if (!name.trim() || !email.trim() || !department.trim() || (!editingEmployee && !password)) {
+    if (role === 'admin') {
+      if (!name.trim() || !email.trim() || !department.trim() || (!editingEmployee && !password)) {
+        setFormError('Please fill in all required admin fields.');
+        return;
+      }
+    } else if (!name.trim() || !employeeId.trim() || !department.trim()) {
       setFormError('Please fill in all required fields.');
       return;
     }
 
-    setSubmitting(true);
     setSubmitting(true);
     try {
       const payload = role === 'admin'
@@ -126,35 +130,19 @@ export default function Employees() {
 
       if (editingEmployee) {
         await api.put(`/employees/${editingEmployee.id}`, {
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          department: department.trim(),
-          role,
-          is_active: isActive,
-          can_select_cup_type: canSelectCupType,
-          password: password || undefined
+          ...payload,
+          is_active: isActive
         });
         setModalVisible(false);
         fetchEmployees();
         alert('Employee details updated successfully.');
       } else {
-        // Create employee
-        await api.post('/employees', {
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          password,
-          role,
-          department: department.trim(),
-          can_select_cup_type: canSelectCupType
-        });
+        await api.post('/employees', payload);
         setModalVisible(false);
         fetchEmployees();
         alert('New employee created successfully.');
       }
     } catch (err) {
-      setFormError(err.message || 'Database registration failed.');
-    } finally {
-      setSubmitting(false);
       setFormError(err.message || 'Database registration failed.');
     } finally {
       setSubmitting(false);
@@ -294,39 +282,12 @@ export default function Employees() {
               onClick={() => setModalVisible(false)}
               aria-label="Close modal"
             >
-        <div className="modal-overlay" onClick={() => setModalVisible(false)}>
-          <div className="modal-content card card-header-accent" onClick={(e) => e.stopPropagation()}>
-            <button 
-              type="button" 
-              className="modal-close-x" 
-              onClick={() => setModalVisible(false)}
-              aria-label="Close modal"
-            >
               <X size={20} />
             </button>
             <h3>{editingEmployee ? 'Edit Employee Details' : 'Create New Employee'}</h3>
             <p className="desc-text" style={{ marginBottom: '1.25rem' }}>
-            <p className="desc-text" style={{ marginBottom: '1.25rem' }}>
               {editingEmployee ? 'Update user account information and configurations' : 'Register a new profile credentials in the TeaTime database'}
             </p>
-
-            {formError && (
-              <div className="form-error-banner" style={{
-                backgroundColor: 'var(--color-error-bg)',
-                border: '1px solid var(--color-error)',
-                color: 'var(--color-error)',
-                padding: '0.75rem 1rem',
-                borderRadius: 'var(--radius-sm)',
-                marginBottom: '1.25rem',
-                fontSize: '0.9rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem'
-              }}>
-                <ShieldAlert size={18} />
-                <span>{formError}</span>
-              </div>
-            )}
 
             {formError && (
               <div className="form-error-banner" style={{
@@ -466,9 +427,6 @@ export default function Employees() {
               </div>
 
               <div className="modal-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
-                  {submitting ? (editingEmployee ? 'Saving Changes...' : 'Creating Account...') : (editingEmployee ? 'Save Changes' : 'Create Account')}
                 <button type="button" className="btn btn-secondary" onClick={() => setModalVisible(false)} disabled={submitting}>Cancel</button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting ? (editingEmployee ? 'Saving Changes...' : 'Creating Account...') : (editingEmployee ? 'Save Changes' : 'Create Account')}
