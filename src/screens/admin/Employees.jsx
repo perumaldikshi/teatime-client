@@ -20,6 +20,7 @@ export default function Employees() {
   const [role, setRole] = useState('employee');
   const [isActive, setIsActive] = useState(true);
   const [canSelectCupType, setCanSelectCupType] = useState(false);
+  const [canViewAllOrders, setCanViewAllOrders] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -76,6 +77,7 @@ export default function Employees() {
     setRole('employee');
     setIsActive(true);
     setCanSelectCupType(false);
+    setCanViewAllOrders(false);
     setFormError('');
     setModalVisible(true);
   };
@@ -90,6 +92,7 @@ export default function Employees() {
     setRole(emp.role);
     setIsActive(Boolean(emp.is_active));
     setCanSelectCupType(Boolean(emp.can_select_cup_type));
+    setCanViewAllOrders(Boolean(emp.can_view_all_orders));
     setFormError('');
     setModalVisible(true);
   };
